@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1" />
+  <title>Iframe Load Timer</title>
+  <style>
+    /* Hacker terminal background */
+    #floating-bg {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      background-color: #000;
+      font-family: 'Courier New', Courier, monospace;
+      color: #003300;
+    }
+    .floating-char {
+      position: absolute;
+      font-size: 12px;
+      color: #005500;
+      opacity: 0.2;
+      text-shadow: 0 0 3px #00ff00;
+      animation-timing-function: linear;
+      will-change: transform;
+      user-select: none;
+      mix-blend-mode: screen;
+      white-space: nowrap;
+    }
+    @keyframes floatAround {
+      0% {
+        transform: translate(0, 0) rotate(0deg);
+      }
+      100% {
+        transform: translate(var(--x), var(--y)) rotate(var(--rot));
+      }
+    }
+
+    /* Main content visible immediately */
+    #main-content {
+      position: relative;
+      z-index: 10;
+      color: #00ff00;
+      background-color: #000;
+      font-family: 'Courier New', Courier, monospace;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      font-weight: 700;
+      font-size: 2em;
+      margin-bottom: 20px;
+    }
+
+    button#start-btn {
+      padding: 12px 24px;
+      font-size: 18px;
+      background-color: #003300;
+      color: #00ff00;
+      border: 1px solid #00ff00;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      margin-left: 10px;
+    }
+    button#start-btn:hover {
+      background-color: #005500;
+    }
+
+    #iframe-container {
+      display: none; /* keep hidden */
+    }
+
+    #status-log {
+      margin-top: 20px;
+      font-size: 14px;
+      white-space: pre-line;
+      background-color: #001100;
+      padding: 15px;
+      border: 1px solid #003300;
+      border-radius: 6px;
+      max-height: 300px;
+      overflow-y: auto;
+      box-shadow: 0 0 8px #00ff00;
+      font-family: monospace, monospace;
+      color: #00ff00;
+    }
+
+    #slider-container {
+      margin-top: 15px;
+      display: flex;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    #iframe-count {
+      font-weight: bold;
+      margin-left: 10px;
+      min-width: 40px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+
+<div id="floating-bg"></div>
+
+<div id="main-content">
+  <h1>Iframe Load Timer</h1>
+  
+  <div id="slider-container">
+    <label for="iframe-slider">Number of iframes:</label>
+    <input type="range" id="iframe-slider" min="100" max="5000" value="100" step="1" />
+    <div id="iframe-count">100</div>
+    <button id="start-btn">Load Iframes</button>
+  </div>
+
+  <div id="status-log"></div>
+  <div id="iframe-container"></div>
+</div>
+
+<script>
+  // Floating matrix effect setup
+  (function createFloatingChars() {
+    const floatingBg = document.getElementById('floating-bg');
+    const chars = ['0', '1', 'sudo', 'sudo -i', 'sudo su', 'sudo reboot'];
+    const totalChars = 80;
+
+    for (let i = 0; i < totalChars; i++) {
+      const span = document.createElement('span');
+      span.classList.add('floating-char');
+      span.textContent = chars[Math.floor(Math.random() * chars.length)];
+
+      const x = Math.random() * window.innerWidth;
+      const y = Math.random() * window.innerHeight;
+
+      const dx = (Math.random() - 0.5) * 100 + 'px';
+      const dy = (Math.random() - 0.5) * 100 + 'px';
+
+      const rot = (Math.random() * 30 - 15) + 'deg';
+
+      span.style.left = x + 'px';
+      span.style.top = y + 'px';
+
+      span.style.setProperty('--x', dx);
+      span.style.setProperty('--y', dy);
+      span.style.setProperty('--rot', rot);
+
+      span.style.animation = `floatAround ${15 + Math.random() * 15}s infinite alternate`;
+
+      floatingBg.appendChild(span);
+    }
+  })();
+
+  // URLs for iframes
+  const urls = [
+    'https://spaceplace.nasa.gov',
+    'https://phet.colorado.edu',
+    'http://www.starfall.com',
+    'https://coolmathgames.com',
+    'https://www.kiddle.co',
+    'http://askabiologist.asu.edu',
+    'https://kidswordsmyth.net',
+    'https://www.factmonster.com',
+    'https://kids.britannica.com',
+    'https://wordcentral.com',
+    'https://pbskids.org/games',
+    'https://www.natgeokids.com',
+    'https://www.funbrain.com',
+    'https://www.metmuseum.org/play/metkids',
+    'https://www.abcya.com',
+    'https://www.starfall.com/h/interaction.php',
+    'https://www.izs.org',
+    'https://www.brainpop.com',
+    'https://www.khanacademy.org',
+    'https://www.duolingo.com',
+    'https://www.epic.com',
+    'https://www.prodigygame.com',
+    'https://www.mathplayground.com',
+    'https://www.bensguide.gpo.gov',
+    'https://www.scishowkids.com',
+    'https://www.dkfindout.com',
+    'https://pbskids.org',
+    'https://www.storylineonline.net',
+    'https://www.scratch.mit.edu',
+    'https://www.toytheater.com',
+    'https://www.chromeexperiments.com/musiclab',
+    'https://www.gonoodle.com',
+    'https://www.sesamestreet.org/games',
+    'https://www.youtube.com/kids',
+    'https://www.classicsforkids.com',
+    'https://www.sfskids.org',
+    'https://www.desiringgodkids.org',
+    'https://www.learninggamesforkids.com',
+    'https://www.nationalgeographic.org/for-teachers/kids/',
+    'https://www.timeforkids.com',
+    'https://www.scholastic.com/home',
+    'https://classroommagazines.scholastic.com',
+    'https://www.readingrockets.org',
+    'https://www.storylineonline.net',
+    'https://www.abcmouse.com',
+    'https://www.starfall.com',
+    'https://www.nickjr.com/games',
+    'https://www.pbslearningmedia.org',
+    'https://www.smithsonianmag.com/kids',
+    'https://www.coolmath4kids.com',
+    'https://www.sciencekids.co.nz',
+    'https://www.howstuffworks.com',
+    'https://www.bbc.co.uk/cbeebies',
+    'https://www.bbc.co.uk/bitesize',
+    'https://www.funology.com',
+    'https://kids.nationalgeographic.com',
+    'https://www.kidsdiscover.com',
+    'https://www.factmonster.com',
+    'https://www.wildlifepictures.me.uk',
+    'https://www.amnh.org/explore/ology',
+    'https://www.cmu.edu/kids',
+    'https://www.edheads.org',
+    'https://www.fossweb.com',
+    'https://www.waterford.org',
+    'https://www.ixl.com',
+    'https://www.ushistory.org',
+    'https://www.mathsisfun.com',
+    'https://www.coolmathgames.com/legacy',
+    'https://www.sciencefun.org',
+    'https://www.storyplace.org',
+    'https://www.abcya.com/games/alphabet',
+    'https://www.funbrainjr.com',
+    'https://www.turtlediary.com',
+    'https://www.brainpopjr.com',
+    'https://www.brainytoybox.com',
+    'https://www.brainpop.com',
+    'https://www.myngconnect.com',
+    'https://www.learninggamesforkids.com/math.html',
+    'https://www.learninggamesforkids.com/science.html',
+    'https://www.learninggamesforkids.com/language.html',
+    'https://www.splashlearn.com',
+    'https://www.epicgames.com/edu',
+    'https://www.scratchjr.org',
+    'https://www.storynory.com',
+    'https://www.tumblebooks.com',
+    'https://www.factile.com',
+    'https://pbskids.org/play',
+    'https://pbskids.org/video',
+    'https://www.nasa.gov/kidsclub',
+    'https://www.dosomething.org',
+    'https://kidshealth.org'
+  ];
+
+  const mainContent = document.getElementById('main-content');
+  const startBtn = document.getElementById('start-btn');
+  const container = document.getElementById('iframe-container');
+  const statusLog = document.getElementById('status-log');
+  const slider = document.getElementById('iframe-slider');
+  const countDisplay = document.getElementById('iframe-count');
+
+  let totalIframes = parseInt(slider.value, 10);
+  let intervalId = null;
+  let loadedCount = 0;
+  let createdCount = 0;
+  let startTime = 0;
+  let running = false;
+
+  // Update count display when slider changes
+  slider.addEventListener('input', () => {
+    totalIframes = parseInt(slider.value, 10);
+    countDisplay.textContent = totalIframes;
+    if (running) {
+      // Prevent changing while running
+      alert('Stop loading before changing the iframe count.');
+      slider.value = totalIframes;
+      countDisplay.textContent = totalIframes;
+    }
+  });
+
+  function startLoading() {
+    container.innerHTML = '';
+    statusLog.innerText = '';
+    loadedCount = 0;
+    createdCount = 0;
+    startTime = performance.now();
+
+    intervalId = setInterval(() => {
+      if (createdCount >= totalIframes) {
+        clearInterval(intervalId);
+        intervalId = null;
+        return;
+      }
+
+      const iframe = document.createElement('iframe');
+      const url = urls[createdCount % urls.length];
+      iframe.src = url;
+      iframe.width = 0;
+      iframe.height = 0;
+      iframe.style.border = 'none';
+
+      iframe.onload = () => {
+        loadedCount++;
+        const now = performance.now();
+        const timeTaken = ((now - startTime) / 1000).toFixed(2);
+        statusLog.innerText += `Iframe Load Timer : ${loadedCount} : ${timeTaken}s\n`;
+
+        if (loadedCount === totalIframes) {
+          statusLog.innerText += `\n✅ All ${totalIframes} iframes loaded in ${timeTaken} seconds.`;
+          stopLoading();
+        }
+      };
+
+      iframe.onerror = () => {
+        loadedCount++;
+        const now = performance.now();
+        const timeTaken = ((now - startTime) / 1000).toFixed(2);
+        statusLog.innerText += `Iframe Load Timer : ${loadedCount} : ${timeTaken}s (error)\n`;
+
+        if (loadedCount === totalIframes) {
+          statusLog.innerText += `\n⚠️ All ${totalIframes} attempted in ${timeTaken} seconds (some may have failed).`;
+          stopLoading();
+        }
+      };
+
+      container.appendChild(iframe);
+      createdCount++;
+    }, 50);
+  }
+
+  function stopLoading() {
+    if(intervalId){
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+    running = false;
+    startBtn.innerText = 'Load Iframes';
+  }
+
+  startBtn.addEventListener('click', () => {
+    if (!running) {
+      running = true;
+      startBtn.innerText = 'Stop Loading';
+      startLoading();
+    } else {
+      stopLoading();
+    }
+  });
+</script>
+
+<script>
+  // Self-open as data URL on load
+  window.onload = () => {
+    try {
+      const html = document.documentElement.outerHTML;
+      // Base64 encode the HTML
+      const base64Html = btoa(unescape(encodeURIComponent(html)));
+      const dataUrl = `data:text/html;base64,${base64Html}`;
+      const newWin = window.open(dataUrl, '_blank');
+
+      if (!newWin) {
+        alert('Popup blocked. Please allow popups for this site.');
+      }
+    } catch (e) {
+      console.error('Failed to open data URL:', e);
+    }
+  };
+</script>
+</body>
+</html>
